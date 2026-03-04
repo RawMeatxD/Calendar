@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>จัดการระบบ - Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">
+                <i class="fas fa-calendar-alt me-2"></i>ระบบจัดการปฏิทินกิจกรรม
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    <li class="nav-item"><a class="nav-link" href="index.html"><i class="fas fa-calendar me-1"></i>ปฏิทิน</a></li>
+                    <li class="nav-item"><a class="nav-link" href="schedule.html"><i class="fas fa-list me-1"></i>กิจกรรมทั้งหมด</a></li>
+                    <li class="nav-item"><a class="nav-link" href="user_management.html"><i class="fas fa-user me-1"></i>บัญชีของฉัน</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="admin.html"><i class="fas fa-users-cog me-1"></i>จัดการผู้ใช้</a></li>
+                    <li class="nav-item ms-2">
+                        <button class="btn btn-outline-light btn-sm" onclick="logout()">
+                            <i class="fas fa-sign-out-alt me-1"></i>ออกจากระบบ
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+
+        <!-- Tabs -->
+        <ul class="nav nav-tabs mb-4" id="adminTabs">
+            <li class="nav-item">
+                <button class="nav-link active" onclick="showTab('users')">
+                    <i class="fas fa-users me-2"></i>จัดการผู้ใช้
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" onclick="showTab('types')">
+                    <i class="fas fa-tags me-2"></i>ประเภทกิจกรรม
+                </button>
+            </li>
+        </ul>
+
+        <!-- Tab: จัดการผู้ใช้ -->
+        <div id="tabUsers">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0"><i class="fas fa-users me-2"></i>รายชื่อผู้ใช้ทั้งหมด</h5>
+                        <button class="btn btn-primary btn-sm" onclick="showCreateUserModal()">
+                            <i class="fas fa-user-plus me-2"></i>เพิ่มผู้ใช้
+                        </button>
+                    </div>
+                    <div id="usersList"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: ประเภทกิจกรรม -->
+        <div id="tabTypes" style="display:none;">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="mb-1"><i class="fas fa-tags me-2"></i>จัดการประเภทกิจกรรม</h5>
+                    <p class="text-muted small mb-4">คลิกที่กล่องสีเพื่อเปลี่ยนสีของแต่ละประเภทกิจกรรม</p>
+                    <div id="typesList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal สร้างผู้ใช้ -->
+    <div class="modal fade" id="createUserModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">เพิ่มผู้ใช้ใหม่</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Username <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="newUsername">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">ชื่อ-นามสกุล <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="newFullName">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" id="newPassword">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Role <span class="text-danger">*</span></label>
+                        <select class="form-select" id="newRole">
+                            <option value="user">User</option>
+                            <option value="viewer">Viewer</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="button" class="btn btn-primary" onclick="createUser()">
+                        <i class="fas fa-user-plus me-2"></i>สร้างบัญชี
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal แก้ไขผู้ใช้ -->
+    <div class="modal fade" id="editUserModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">แก้ไขผู้ใช้</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="editUserId">
+                    <div class="mb-3">
+                        <label class="form-label">ชื่อ-นามสกุล <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="editFullName">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Role <span class="text-danger">*</span></label>
+                        <select class="form-select" id="editRole">
+                            <option value="user">User</option>
+                            <option value="viewer">Viewer</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">สถานะ</label>
+                        <select class="form-select" id="editIsActive">
+                            <option value="1">เปิดใช้งาน</option>
+                            <option value="0">ปิดใช้งาน</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password ใหม่ (เว้นว่างถ้าไม่เปลี่ยน)</label>
+                        <input type="password" class="form-control" id="editPassword" placeholder="อย่างน้อย 6 ตัวอักษร">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="button" class="btn btn-primary" onclick="saveEditUser()">
+                        <i class="fas fa-save me-2"></i>บันทึก
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="script.js"></script>
+    <script>
+        const API = 'http://localhost:3000/api';
+
+        async function init() {
+            const user = getCurrentUser();
+            if (!user || user.role !== 'admin') {
+                alert('คุณไม่มีสิทธิ์เข้าถึงหน้านี้');
+                window.location.href = 'index.html';
+                return;
+            }
+            await loadUsers();
+            await loadActivityTypes();
+        }
+
+        function showTab(tab) {
+            document.getElementById('tabUsers').style.display = tab === 'users' ? '' : 'none';
+            document.getElementById('tabTypes').style.display = tab === 'types' ? '' : 'none';
+            document.querySelectorAll('#adminTabs .nav-link').forEach((btn, i) => {
+                btn.classList.toggle('active', (tab === 'users' && i === 0) || (tab === 'types' && i === 1));
+            });
+        }
+
+        // ==================== Users ====================
+
+        async function loadUsers() {
+            try {
+                const res = await fetch(`${API}/users`, { headers: authHeaders() });
+                const data = await res.json();
+                if (!data.success) { document.getElementById('usersList').innerHTML = '<div class="alert alert-danger">โหลดข้อมูลไม่สำเร็จ</div>'; return; }
+
+                const roleColor = { admin: 'danger', user: 'primary', viewer: 'secondary' };
+                const roleLabel = { admin: 'Admin', user: 'User', viewer: 'Viewer' };
+
+                let html = `<div class="table-responsive"><table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ชื่อ-นามสกุล</th>
+                            <th>Username</th>
+                            <th>Role</th>
+                            <th>สถานะ</th>
+                            <th>วันที่สมัคร</th>
+                            <th>จัดการ</th>
+                        </tr>
+                    </thead><tbody>`;
+
+                data.data.forEach(u => {
+                    html += `<tr>
+                        <td><strong>${u.full_name}</strong></td>
+                        <td class="text-muted">@${u.username}</td>
+                        <td><span class="badge bg-${roleColor[u.role] || 'secondary'}">${roleLabel[u.role] || u.role}</span></td>
+                        <td>
+                            <span class="badge ${u.is_active ? 'bg-success' : 'bg-secondary'}">
+                                ${u.is_active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}
+                            </span>
+                        </td>
+                        <td class="text-muted small">${new Date(u.created_at).toLocaleDateString('th-TH')}</td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <button class="btn btn-sm btn-outline-primary" onclick="editUser(${u.id},'${u.full_name}','${u.role}',${u.is_active})">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteUser(${u.id})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>`;
+                });
+
+                html += '</tbody></table></div>';
+                document.getElementById('usersList').innerHTML = html;
+            } catch (err) {
+                document.getElementById('usersList').innerHTML = '<div class="alert alert-danger">เกิดข้อผิดพลาด</div>';
+            }
+        }
+
+        function showCreateUserModal() {
+            document.getElementById('newUsername').value = '';
+            document.getElementById('newFullName').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('newRole').value = 'user';
+            new bootstrap.Modal(document.getElementById('createUserModal')).show();
+        }
+
+        async function createUser() {
+            const username = document.getElementById('newUsername').value.trim();
+            const full_name = document.getElementById('newFullName').value.trim();
+            const password = document.getElementById('newPassword').value;
+            const role = document.getElementById('newRole').value;
+
+            if (!username || !full_name || !password) { alert('กรุณากรอกข้อมูลให้ครบ'); return; }
+
+            try {
+                const res = await fetch(`${API}/users`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ username, full_name, password, role })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('createUserModal')).hide();
+                    alert('สร้างบัญชีสำเร็จ!');
+                    await loadUsers();
+                } else { alert(data.message || 'เกิดข้อผิดพลาด'); }
+            } catch (err) { alert('เกิดข้อผิดพลาด'); }
+        }
+
+        function editUser(id, full_name, role, is_active) {
+            document.getElementById('editUserId').value = id;
+            document.getElementById('editFullName').value = full_name;
+            document.getElementById('editRole').value = role;
+            document.getElementById('editIsActive').value = is_active;
+            document.getElementById('editPassword').value = '';
+            new bootstrap.Modal(document.getElementById('editUserModal')).show();
+        }
+
+        async function saveEditUser() {
+            const id = document.getElementById('editUserId').value;
+            const full_name = document.getElementById('editFullName').value.trim();
+            const role = document.getElementById('editRole').value;
+            const is_active = document.getElementById('editIsActive').value;
+            const password = document.getElementById('editPassword').value;
+
+            if (!full_name) { alert('กรุณากรอกชื่อ'); return; }
+
+            const payload = { full_name, role, is_active: parseInt(is_active) };
+            if (password) payload.password = password;
+
+            try {
+                const res = await fetch(`${API}/users/${id}`, {
+                    method: 'PUT', headers: authHeaders(), body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('editUserModal')).hide();
+                    alert('แก้ไขข้อมูลสำเร็จ!');
+                    await loadUsers();
+                } else { alert(data.message || 'เกิดข้อผิดพลาด'); }
+            } catch (err) { alert('เกิดข้อผิดพลาด'); }
+        }
+
+        async function deleteUser(id) {
+            if (!confirm('คุณต้องการลบผู้ใช้นี้หรือไม่?')) return;
+            try {
+                const res = await fetch(`${API}/users/${id}`, { method: 'DELETE', headers: authHeaders() });
+                const data = await res.json();
+                if (data.success) { alert('ลบผู้ใช้สำเร็จ!'); await loadUsers(); }
+                else { alert(data.message || 'เกิดข้อผิดพลาด'); }
+            } catch (err) { alert('เกิดข้อผิดพลาด'); }
+        }
+
+        // ==================== Activity Types Color Management ====================
+
+        async function loadActivityTypes() {
+            const types = await getActivityTypes();
+            const container = document.getElementById('typesList');
+
+            if (types.length === 0) {
+                container.innerHTML = '<p class="text-muted">ไม่พบประเภทกิจกรรม</p>';
+                return;
+            }
+
+            let html = '';
+            types.forEach(t => {
+                html += `
+                <div class="type-color-row">
+                    <div class="type-color-swatch" id="swatch-${t.id}" style="background:${t.color};"></div>
+                    <div class="flex-grow-1">
+                        <strong>${t.name}</strong>
+                        <small class="text-muted ms-2">ลำดับความสำคัญ: ${t.priority}</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="color" class="type-color-input" id="colorInput-${t.id}" value="${t.color}"
+                            title="คลิกเพื่อเปลี่ยนสี"
+                            onchange="previewColor(${t.id}, this.value)">
+                        <span class="text-muted small" id="colorText-${t.id}">${t.color}</span>
+                        <button class="btn btn-sm btn-primary" onclick="saveTypeColor(${t.id})">
+                            <i class="fas fa-save me-1"></i>บันทึก
+                        </button>
+                    </div>
+                </div>`;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function previewColor(id, color) {
+            document.getElementById(`swatch-${id}`).style.background = color;
+            document.getElementById(`colorText-${id}`).textContent = color;
+        }
+
+        async function saveTypeColor(id) {
+            const color = document.getElementById(`colorInput-${id}`).value;
+            const success = await updateActivityTypeColor(id, color);
+            if (success) {
+                // อัปเดต swatch และ text ทันที
+                previewColor(id, color);
+                alert('เปลี่ยนสีสำเร็จ!');
+            } else {
+                alert('เกิดข้อผิดพลาดในการบันทึกสี');
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

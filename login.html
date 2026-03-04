@@ -1,0 +1,304 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เข้าสู่ระบบ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Sarabun', sans-serif;
+        }
+        .login-card {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+        .login-logo {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+        }
+        .form-control:focus {
+            border-color: #0ea5e9;
+            box-shadow: 0 0 0 3px rgba(14,165,233,0.15);
+        }
+        .btn-login {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            border: none;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(14,165,233,0.4);
+        }
+        .btn-guest {
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 10px;
+            color: #6b7280;
+            background: white;
+            transition: all 0.3s;
+        }
+        .btn-guest:hover {
+            border-color: #0ea5e9;
+            color: #0ea5e9;
+        }
+        .input-group-text {
+            background: white;
+            border-right: none;
+        }
+        .form-control {
+            border-left: none;
+        }
+        .alert { border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="login-logo">
+            <i class="fas fa-calendar-alt fa-2x text-white"></i>
+        </div>
+        <h4 class="text-center fw-bold mb-1">ระบบปฏิทินกิจกรรม</h4>
+        <p class="text-center text-muted mb-4">กรุณาเข้าสู่ระบบเพื่อใช้งาน</p>
+
+        <div id="alertBox" style="display:none;"></div>
+
+        <!-- Login Form -->
+        <div id="loginForm">
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Username</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-user text-muted"></i></span>
+                    <input type="text" class="form-control" id="username" placeholder="กรอก username">
+                </div>
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Password</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-lock text-muted"></i></span>
+                    <input type="password" class="form-control" id="password" placeholder="กรอก password">
+                    <button class="btn btn-outline-secondary" type="button" onclick="togglePassword()">
+                        <i class="fas fa-eye" id="eyeIcon"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="d-grid gap-2">
+                <button class="btn btn-login text-white" onclick="login()" id="loginBtn">
+                    <i class="fas fa-sign-in-alt me-2"></i>เข้าสู่ระบบ
+                </button>
+                <button class="btn btn-guest" onclick="loginAsGuest()">
+                    <i class="fas fa-eye me-2"></i>เข้าชมแบบ Guest (ดูปฏิทินอย่างเดียว)
+                </button>
+            </div>
+            <hr>
+            <div class="text-center">
+                <span class="text-muted">ยังไม่มีบัญชี? </span>
+                <a href="#" onclick="showRegister(); return false;" class="text-primary fw-semibold">สมัครสมาชิก</a>
+            </div>
+        </div>
+
+        <!-- Register Form -->
+        <div id="registerForm" style="display:none;">
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Username <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-user text-muted"></i></span>
+                    <input type="text" class="form-control" id="regUsername" placeholder="ตั้ง username">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">ชื่อ-นามสกุล <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-id-card text-muted"></i></span>
+                    <input type="text" class="form-control" id="regFullName" placeholder="ชื่อ-นามสกุล">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Password <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-lock text-muted"></i></span>
+                    <input type="password" class="form-control" id="regPassword" placeholder="อย่างน้อย 6 ตัวอักษร">
+                </div>
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-semibold">ยืนยัน Password <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-lock text-muted"></i></span>
+                    <input type="password" class="form-control" id="regConfirm" placeholder="กรอก password อีกครั้ง">
+                </div>
+            </div>
+            <div class="d-grid gap-2">
+                <button class="btn btn-login text-white" onclick="register()" id="registerBtn">
+                    <i class="fas fa-user-plus me-2"></i>สมัครสมาชิก
+                </button>
+            </div>
+            <hr>
+            <div class="text-center">
+                <span class="text-muted">มีบัญชีแล้ว? </span>
+                <a href="#" onclick="showLogin(); return false;" class="text-primary fw-semibold">เข้าสู่ระบบ</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+
+        // ถ้า login แล้ว redirect ไปหน้าหลัก
+        if (localStorage.getItem('token')) {
+            window.location.href = 'index.html';
+        }
+
+        function showRegister() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('registerForm').style.display = 'block';
+            hideAlert();
+        }
+
+        function showLogin() {
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('registerForm').style.display = 'none';
+            hideAlert();
+        }
+
+        async function login() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const btn = document.getElementById('loginBtn');
+
+            if (!username || !password) {
+                showAlert('กรุณากรอก Username และ Password', 'danger');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>กำลังเข้าสู่ระบบ...';
+
+            try {
+                const res = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    window.location.href = 'index.html';
+                } else {
+                    showAlert(data.message || 'เข้าสู่ระบบไม่สำเร็จ', 'danger');
+                }
+            } catch (err) {
+                showAlert('ไม่สามารถเชื่อมต่อกับ server ได้', 'danger');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>เข้าสู่ระบบ';
+            }
+        }
+
+        async function register() {
+            const username = document.getElementById('regUsername').value.trim();
+            const full_name = document.getElementById('regFullName').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const confirm = document.getElementById('regConfirm').value;
+            const btn = document.getElementById('registerBtn');
+
+            if (!username || !full_name || !password) {
+                showAlert('กรุณากรอกข้อมูลให้ครบ', 'danger'); return;
+            }
+            if (password.length < 6) {
+                showAlert('Password ต้องมีอย่างน้อย 6 ตัวอักษร', 'danger'); return;
+            }
+            if (password !== confirm) {
+                showAlert('Password ไม่ตรงกัน', 'danger'); return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>กำลังสมัคร...';
+
+            try {
+                const res = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, full_name, password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showAlert('สมัครสมาชิกสำเร็จ! กำลังพาไปหน้า Login...', 'success');
+                    setTimeout(showLogin, 1500);
+                } else {
+                    showAlert(data.message || 'เกิดข้อผิดพลาด', 'danger');
+                }
+            } catch (err) {
+                showAlert('ไม่สามารถเชื่อมต่อกับ server ได้', 'danger');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-user-plus me-2"></i>สมัครสมาชิก';
+            }
+        }
+
+        function loginAsGuest() {
+            localStorage.removeItem('token');
+            localStorage.setItem('user', JSON.stringify({ role: 'guest', full_name: 'Guest' }));
+            window.location.href = 'index.html';
+        }
+
+        function togglePassword() {
+            const input = document.getElementById('password');
+            const icon = document.getElementById('eyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fas fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fas fa-eye';
+            }
+        }
+
+        function showAlert(msg, type) {
+            const box = document.getElementById('alertBox');
+            box.style.display = 'block';
+            box.innerHTML = `<div class="alert alert-${type}"><i class="fas fa-exclamation-circle me-2"></i>${msg}</div>`;
+        }
+
+        function hideAlert() {
+            const box = document.getElementById('alertBox');
+            box.style.display = 'none';
+            box.innerHTML = '';
+        }
+
+        // กด Enter เพื่อ login
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                if (document.getElementById('loginForm').style.display !== 'none') login();
+                else register();
+            }
+        });
+    </script>
+</body>
+</html>
+
+
+
+

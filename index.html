@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ปฏิทินกิจกรรม - หน้าหลัก</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">
+                <i class="fas fa-calendar-alt me-2"></i>ระบบจัดการปฏิทินกิจกรรม
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    <li class="nav-item"><a class="nav-link active" href="index.html"><i class="fas fa-calendar me-1"></i>ปฏิทิน</a></li>
+                    <li class="nav-item"><a class="nav-link" href="schedule.html"><i class="fas fa-list me-1"></i>กิจกรรมทั้งหมด</a></li>
+                    <li class="nav-item"><a class="nav-link" href="user_management.html"><i class="fas fa-user me-1"></i>บัญชีของฉัน</a></li>
+                    <li class="nav-item" id="adminNavItem" style="display:none;">
+                        <a class="nav-link" href="admin.html"><i class="fas fa-users-cog me-1"></i>จัดการผู้ใช้</a>
+                    </li>
+                    <!-- Bell Notification -->
+                    <li class="nav-item ms-1" id="notifWrapper" style="position:relative;">
+                        <button class="btn btn-outline-light btn-sm position-relative" onclick="toggleNotifDropdown(event)" id="notifBtn" title="การแจ้งเตือน">
+                            <i class="fas fa-bell"></i>
+                            <span id="notifBadge" style="display:none; position:absolute; top:-6px; right:-6px;
+                                background:#ef4444; color:white; border-radius:50%; width:18px; height:18px;
+                                font-size:10px; font-weight:700; align-items:center; justify-content:center;
+                                border:2px solid white; z-index:10;"></span>
+                        </button>
+                        <!-- Notification Panel -->
+                        <div id="notifPanel" class="notif-panel">
+                            <div id="notifDropdown">
+                                <div class="notif-empty">
+                                    <i class="fas fa-spinner fa-spin fa-2x text-muted mb-2"></i>
+                                    <p class="mb-0 text-muted">กำลังโหลด...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="nav-item ms-2">
+                        <button class="btn btn-outline-light btn-sm" onclick="logout()">
+                            <i class="fas fa-sign-out-alt me-1"></i>ออกจากระบบ
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div id="welcomeMsg" class="text-muted small"></div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <button class="btn btn-outline-primary" onclick="changeMonth(-1)">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <h4 class="mb-0" id="currentMonth"></h4>
+                    <button class="btn btn-outline-primary" onclick="changeMonth(1)">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <!-- Legend ประเภทกิจกรรม -->
+                <div id="typeLegend" class="d-flex flex-wrap gap-2 mb-3"></div>
+
+                <div class="calendar-grid">
+                    <div class="calendar-header">อา</div>
+                    <div class="calendar-header">จ</div>
+                    <div class="calendar-header">อ</div>
+                    <div class="calendar-header">พ</div>
+                    <div class="calendar-header">พฤ</div>
+                    <div class="calendar-header">ศ</div>
+                    <div class="calendar-header">ส</div>
+                </div>
+                <div class="calendar-grid" id="calendarDays"></div>
+
+                <div class="mt-4" id="selectedDateActivities"></div>
+
+                <button class="btn btn-primary mt-3" onclick="showAddActivityModal()" id="addActivityBtn" style="display:none;">
+                    <i class="fas fa-plus me-2"></i>เพิ่มกิจกรรม
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal เพิ่ม/แก้ไขกิจกรรม -->
+    <div class="modal fade" id="addActivityModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">เพิ่มกิจกรรมใหม่</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="activityId">
+                    <div class="mb-3">
+                        <label class="form-label">ชื่อกิจกรรม <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="activityName">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">ประเภทกิจกรรม</label>
+                        <select class="form-select" id="activityTypeId">
+                            <option value="">-- ไม่ระบุประเภท --</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">วันที่ <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control" id="activityDate">
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label">เวลาเริ่ม <span class="text-danger">*</span></label>
+                            <input type="time" class="form-control" id="activityTime">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">เวลาสิ้นสุด</label>
+                            <input type="time" class="form-control" id="activityEndTime">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">รายละเอียด</label>
+                        <textarea class="form-control" id="activityDetails" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">ผู้รับผิดชอบ <span class="text-danger">*</span></label>
+                        <div class="owner-search-wrap" style="position:relative;">
+                            <input type="text" class="form-control" id="activityOwner"
+                                placeholder="พิมพ์ชื่อเพื่อค้นหา..." autocomplete="off"
+                                oninput="filterOwnerSuggestions('activityOwner', 'ownerSuggestions')">
+                            <div id="ownerSuggestions" class="owner-suggestions" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="button" class="btn btn-primary" onclick="saveActivity()">
+                        <i class="fas fa-save me-2"></i>บันทึก
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="script.js"></script>
+    <script src="notification.js"></script>
+    <script>
+        let currentDate = new Date();
+        let selectedDate = null;
+        let activityTypes = [];
+        let activeUsers = [];
+
+        async function init() {
+            const user = getCurrentUser();
+            // guest (ไม่ได้ login) ดู calendar ได้แต่แก้ไขไม่ได้
+            if (!user) {
+                // สร้าง guest user object สำหรับใช้ในหน้า
+                localStorage.setItem('user', JSON.stringify({ role: 'guest', full_name: 'Guest' }));
+                window.location.reload();
+                return;
+            }
+
+            const roleLabel = { admin: 'Admin', user: 'User', viewer: 'Viewer', guest: 'Guest' };
+            if (user.role === 'guest') {
+                document.getElementById('welcomeMsg').innerHTML =
+                    `<i class="fas fa-eye me-1"></i>โหมดดูอย่างเดียว
+                     <a href="login.html" class="btn btn-sm btn-outline-primary ms-2">
+                         <i class="fas fa-sign-in-alt me-1"></i>เข้าสู่ระบบ
+                     </a>`;
+            } else {
+                document.getElementById('welcomeMsg').innerHTML =
+                    `<i class="fas fa-user-circle me-1"></i>สวัสดี <strong>${user.full_name}</strong>
+                     <span class="badge bg-primary ms-1">${roleLabel[user.role] || user.role}</span>`;
+            }
+
+            if (user.role === 'admin') document.getElementById('adminNavItem').style.display = 'block';
+            if (user.role === 'admin' || user.role === 'user') document.getElementById('addActivityBtn').style.display = 'block';
+
+            activityTypes = await getActivityTypes();
+            activeUsers = await getActiveUsers();
+            renderTypeLegend();
+            populateTypeDropdown();
+            populateOwnerDropdown();
+            await renderCalendar();
+            await initNotifications();
+            handleDateParam();
+        }
+
+        function renderTypeLegend() {
+            const legend = document.getElementById('typeLegend');
+            if (!activityTypes.length) { legend.innerHTML = ''; return; }
+            // เรียงตาม priority
+            const sorted = [...activityTypes].sort((a, b) => a.priority - b.priority);
+            legend.innerHTML = sorted.map(t =>
+                `<span class="badge rounded-pill" style="background:${t.color}; font-size:12px; padding:6px 12px;">
+                    <i class="fas fa-circle me-1" style="font-size:8px;"></i>${t.name}
+                </span>`
+            ).join('');
+        }
+
+        function populateTypeDropdown(selectedTypeId = '') {
+            const sel = document.getElementById('activityTypeId');
+            if (!sel) return;
+            sel.innerHTML = '<option value="">-- ไม่ระบุประเภท --</option>' +
+                activityTypes.map(t =>
+                    `<option value="${t.id}" ${t.id == selectedTypeId ? 'selected' : ''}>${t.name}</option>`
+                ).join('');
+        }
+
+        function populateOwnerDropdown(selectedOwner = '') {
+            const input = document.getElementById('activityOwner');
+            if (!input) return;
+            input.value = selectedOwner || '';
+        }
+
+        function filterOwnerSuggestions(inputId, suggestionsId) {
+            const input = document.getElementById(inputId);
+            const box = document.getElementById(suggestionsId);
+            const term = input.value.trim().toLowerCase();
+            if (!term) { box.style.display = 'none'; return; }
+            const filtered = activeUsers.filter(u => u.full_name.toLowerCase().includes(term));
+            if (filtered.length === 0) { box.style.display = 'none'; return; }
+            box.innerHTML = filtered.map(u =>
+                `<div class="owner-suggestion-item" onmousedown="selectOwner('${inputId}','${suggestionsId}','${u.full_name.replace(/'/g,"\'")}')">
+                    <i class="fas fa-user me-2 text-muted"></i>${u.full_name}
+                    <small class="text-muted ms-2">${u.username}</small>
+                </div>`
+            ).join('');
+            box.style.display = 'block';
+        }
+
+        function selectOwner(inputId, suggestionsId, name) {
+            document.getElementById(inputId).value = name;
+            document.getElementById(suggestionsId).style.display = 'none';
+        }
+
+        // ซ่อน suggestions เมื่อ click ที่อื่น
+        document.addEventListener('click', e => {
+            if (!e.target.closest('.owner-search-wrap')) {
+                document.querySelectorAll('.owner-suggestions').forEach(el => el.style.display = 'none');
+            }
+        });
+
+        async function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+
+            document.getElementById('currentMonth').textContent =
+                new Date(year, month).toLocaleDateString('th-TH', { year: 'numeric', month: 'long' });
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const daysInPrevMonth = new Date(year, month, 0).getDate();
+            const calendarDays = document.getElementById('calendarDays');
+            calendarDays.innerHTML = '';
+
+            // ดึงกิจกรรมทั้งเดือน แล้วสร้าง map วันที่ → กิจกรรม
+            const activities = await getActivitiesByMonth(year, month);
+            const activityMap = {};
+            activities.forEach(a => {
+                if (!activityMap[a.date]) activityMap[a.date] = [];
+                activityMap[a.date].push(a);
+            });
+
+            const today = new Date();
+            const todayY = today.getFullYear();
+            const todayM = today.getMonth();
+            const todayD = today.getDate();
+
+            // วันก่อนหน้า (เดือนที่แล้ว)
+            for (let i = firstDay - 1; i >= 0; i--) {
+                calendarDays.appendChild(createDayElement(daysInPrevMonth - i, true));
+            }
+
+            // วันของเดือนนี้
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+                const dayActivities = activityMap[dateStr] || [];
+                const isToday = (year === todayY && month === todayM && day === todayD);
+                const dayDiv = createDayElement(day, false, dayActivities, isToday);
+                dayDiv.dataset.date = dateStr;
+                dayDiv.addEventListener('click', (e) => selectDate(dateStr, e.currentTarget));
+                calendarDays.appendChild(dayDiv);
+            }
+
+            // วันถัดไป (เดือนหน้า)
+            const remaining = 42 - (firstDay + daysInMonth);
+            for (let day = 1; day <= remaining; day++) {
+                calendarDays.appendChild(createDayElement(day, true));
+            }
+        }
+
+        function createDayElement(day, isOtherMonth, dayActivities = [], isToday = false) {
+            const div = document.createElement('div');
+            div.className = 'calendar-day' + (isOtherMonth ? ' other-month' : '');
+
+            // หาประเภทที่สำคัญที่สุด (priority น้อยที่สุด) เพื่อเปลี่ยนสีพื้นหลังวันที่
+            let bgStyle = '';
+            let topColor = null;
+            if (dayActivities.length > 0) {
+                const sorted = [...dayActivities].sort((a, b) =>
+                    (a.type_priority ?? 999) - (b.type_priority ?? 999)
+                );
+                topColor = sorted[0].type_color || null;
+                if (topColor) {
+                    // แปลง hex เป็น rgba โปร่งใส 15% สำหรับพื้นหลัง
+                    const r = parseInt(topColor.slice(1,3), 16);
+                    const g = parseInt(topColor.slice(3,5), 16);
+                    const b = parseInt(topColor.slice(5,7), 16);
+                    bgStyle = `background: rgba(${r},${g},${b},0.13); border-color: ${topColor};`;
+                }
+            }
+
+            if (bgStyle) div.style.cssText = bgStyle;
+            if (isToday) div.classList.add('today');
+
+            // Day number
+            const dayNumDiv = document.createElement('div');
+            dayNumDiv.className = 'day-number';
+            dayNumDiv.textContent = day;
+            div.appendChild(dayNumDiv);
+
+            // Dots + count
+            if (dayActivities.length > 0) {
+                const sorted = [...dayActivities].sort((a, b) =>
+                    (a.type_priority ?? 999) - (b.type_priority ?? 999)
+                );
+
+                // Dots (สูงสุด 3 จุด)
+                const dotsDiv = document.createElement('div');
+                dotsDiv.className = 'day-dots';
+                sorted.slice(0, 3).forEach(a => {
+                    const dot = document.createElement('span');
+                    dot.className = 'activity-dot';
+                    dot.style.background = a.type_color || '#0ea5e9';
+                    dotsDiv.appendChild(dot);
+                });
+                div.appendChild(dotsDiv);
+
+                // Count badge
+                const countWrap = document.createElement('div');
+                countWrap.className = 'day-count-wrap';
+                const countSpan = document.createElement('span');
+                countSpan.className = 'activity-count';
+                countSpan.textContent = dayActivities.length + ' กิจกรรม';
+                countWrap.appendChild(countSpan);
+                div.appendChild(countWrap);
+            }
+
+            return div;
+        }
+
+        function changeMonth(dir) {
+            currentDate.setMonth(currentDate.getMonth() + dir);
+            renderCalendar();
+        }
+
+        async function selectDate(dateStr, el) {
+            selectedDate = dateStr;
+            document.querySelectorAll('.calendar-day').forEach(d => d.classList.remove('selected'));
+            el.classList.add('selected');
+            await showActivitiesForDate(dateStr);
+        }
+
+        async function showActivitiesForDate(dateStr) {
+            const container = document.getElementById('selectedDateActivities');
+            const user = getCurrentUser();
+
+            // guest ดูได้ แต่แก้ไขไม่ได้ (canEdit จะ false)
+
+            const dateActivities = await getActivitiesByDate(dateStr);
+            // ใช้ T00:00:00 เพื่อป้องกัน timezone shift → Invalid Date
+            const dateLabel = new Date(dateStr + 'T00:00:00').toLocaleDateString('th-TH', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+            });
+
+            if (dateActivities.length === 0) {
+                container.innerHTML = `<h5 class="mt-2">${dateLabel}</h5><p class="text-muted">ไม่มีกิจกรรมในวันนี้</p>`;
+                return;
+            }
+
+            // เรียงตามเวลา (น้อย → มาก)
+            dateActivities.sort((a, b) => a.time.localeCompare(b.time));
+
+            const canEdit = user.role === 'admin' || user.role === 'user';
+            let html = `<h5 class="mt-2">${dateLabel} <span class="badge bg-primary ms-2">${dateActivities.length} กิจกรรม</span></h5>`;
+            dateActivities.forEach(a => {
+                const typeColor = a.type_color || '#6b7280';
+                const typeBadge = a.type_name
+                    ? `<span class="badge ms-2" style="background:${typeColor};">${a.type_name}</span>`
+                    : '';
+                const timeRange = a.end_time ? `${a.time} - ${a.end_time} น.` : `${a.time} น.`;
+                const createdInfo = a.created_by_name
+                    ? `<span class="me-3"><i class="fas fa-user-plus me-1"></i>เพิ่มโดย: <strong>${a.created_by_name}</strong></span>`
+                    : '';
+                const updatedInfo = a.updated_by_name
+                    ? `<span><i class="fas fa-user-edit me-1"></i>แก้ไขล่าสุดโดย: <strong>${a.updated_by_name}</strong></span>`
+                    : '';
+                html += `
+                    <div class="activity-card" style="border-left-color:${typeColor};">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">${a.name}${typeBadge}</h6>
+                                <p class="text-muted mb-1"><i class="far fa-clock me-2"></i>${timeRange}</p>
+                                <p class="mb-1">${a.details || '-'}</p>
+                                <small class="text-muted"><i class="fas fa-user me-2"></i>ผู้รับผิดชอบ: ${a.owner}</small>
+                                ${(createdInfo || updatedInfo) ? `
+                                <div class="mt-2 text-muted" style="font-size:12px;">
+                                    ${createdInfo}${updatedInfo}
+                                </div>` : ''}
+                            </div>
+                            ${canEdit ? `
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-outline-primary" onclick="editActivity(${a.id})"><i class="fas fa-edit"></i></button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteActivity(${a.id})"><i class="fas fa-trash"></i></button>
+                            </div>` : ''}
+                        </div>
+                    </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function showAddActivityModal() {
+            document.getElementById('activityId').value = '';
+            document.getElementById('activityName').value = '';
+            document.getElementById('activityDate').value = selectedDate || '';
+            document.getElementById('activityTime').value = '';
+            document.getElementById('activityEndTime').value = '';
+            document.getElementById('activityDetails').value = '';
+            document.getElementById('activityOwner').value = '';
+            populateTypeDropdown('');
+            populateOwnerDropdown('');
+            document.getElementById('modalTitle').textContent = 'เพิ่มกิจกรรมใหม่';
+            new bootstrap.Modal(document.getElementById('addActivityModal')).show();
+        }
+
+        function editActivity(id) {
+            getActivities().then(activities => {
+                const a = activities.find(a => a.id === id);
+                if (!a) return;
+                document.getElementById('activityId').value = a.id;
+                document.getElementById('activityName').value = a.name;
+                document.getElementById('activityDate').value = a.date;
+                document.getElementById('activityTime').value = a.time;
+                document.getElementById('activityEndTime').value = a.end_time || '';
+                document.getElementById('activityDetails').value = a.details || '';
+                document.getElementById('activityOwner').value = a.owner;
+                populateTypeDropdown(a.type_id || '');
+                populateOwnerDropdown(a.owner || '');
+                document.getElementById('modalTitle').textContent = 'แก้ไขกิจกรรม';
+                new bootstrap.Modal(document.getElementById('addActivityModal')).show();
+            });
+        }
+
+        async function saveActivity() {
+            const id = document.getElementById('activityId').value;
+            const name = document.getElementById('activityName').value.trim();
+            const date = document.getElementById('activityDate').value;
+            const time = document.getElementById('activityTime').value;
+            const end_time = document.getElementById('activityEndTime').value;
+            const details = document.getElementById('activityDetails').value.trim();
+            const owner = document.getElementById('activityOwner').value.trim();
+            const type_id = document.getElementById('activityTypeId').value || null;
+
+            if (!name || !date || !time || !owner) {
+                alert('กรุณากรอกข้อมูลที่มีเครื่องหมาย * ให้ครบถ้วน');
+                return;
+            }
+
+            const data = { name, date, time, end_time: end_time || null, details, owner, type_id };
+            const result = id ? await updateActivity(id, data) : await createActivity(data);
+
+            if (result) {
+                activityTypes = await getActivityTypes();
+                await renderCalendar();
+                if (selectedDate) await showActivitiesForDate(selectedDate);
+                bootstrap.Modal.getInstance(document.getElementById('addActivityModal'))?.hide();
+                alert(id ? 'แก้ไขกิจกรรมสำเร็จ!' : 'เพิ่มกิจกรรมสำเร็จ!');
+            }
+        }
+
+        async function deleteActivity(id) {
+            if (!confirm('คุณต้องการลบกิจกรรมนี้หรือไม่?')) return;
+            const success = await removeActivity(id);
+            if (success) {
+                await renderCalendar();
+                if (selectedDate) await showActivitiesForDate(selectedDate);
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
