@@ -1,48 +1,158 @@
-// การตั้งค่า API
-// API_URL: localhost ใช้ port 3000, production ใช้ origin เดียวกับ frontend
+// script.js — Activity Calendar (complete version)
+
+// ==================== Config ====================
 const API_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? `http://${window.location.hostname}:3000/api`
     : `${window.location.origin}/api`;
 
-// ฟังก์ชันจัดการ Auth
+// ==================== Auth Helpers ====================
+
 function getToken() {
     return localStorage.getItem('token');
 }
 
 function getCurrentUser() {
-    const user = localStorage.getItem('user');
-    return user ? JSON.parse(user) : null;
+    try {
+        const u = localStorage.getItem('user');
+        return u ? JSON.parse(u) : null;
+    } catch { return null; }
 }
 
 function isLoggedIn() {
     return !!getToken();
 }
 
-function getUserType() {
-    const user = getCurrentUser();
-    return user ? user.role : null;
-}
-
 function authHeaders() {
     const token = getToken();
-    return {
-        'Content-Type': 'application/json',
-        ...(token && { 'Authorization': `Bearer ${token}` })
-    };
+    return token ? { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
 }
 
 function handleUnauthorized() {
-    alert('Session หมดอายุ กรุณาเข้าสู่ระบบใหม่');
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     window.location.href = 'login.html';
 }
 
 function logout() {
-    if (confirm('คุณต้องการออกจากระบบหรือไม่?')) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        window.location.href = 'login.html';
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.location.href = 'login.html';
+}
+
+// ==================== Date Helpers ====================
+
+function normalizeDate(dateVal) {
+    if (!dateVal) return '';
+    if (typeof dateVal === 'string') return dateVal.split('T')[0].split(' ')[0];
+    if (dateVal instanceof Date) {
+        const y = dateVal.getFullYear();
+        const m = String(dateVal.getMonth() + 1).padStart(2, '0');
+        const d = String(dateVal.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+    return String(dateVal).split('T')[0];
+}
+
+function parseDateParts(dateStr) {
+    const s = normalizeDate(dateStr);
+    const parts = s.split('-');
+    return {
+        year:  parseInt(parts[0]),
+        month: parseInt(parts[1]) - 1,
+        day:   parseInt(parts[2])
+    };
+}
+
+function formatThaiDate(dateStr) {
+    if (!dateStr) return '-';
+    const { year, month, day } = parseDateParts(dateStr);
+    return new Date(year, month, day).toLocaleDateString('th-TH', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+}
+
+function formatDate(dateString) {
+    if (!dateString) return '-';
+    return formatThaiDate(dateString);
+}
+
+function formatTime(timeString) {
+    if (!timeString) return '-';
+    return timeString.substring(0, 5) + ' น.';
+}
+
+function isPastActivity(dateString) {
+    const today = normalizeDate(new Date());
+    return normalizeDate(dateString) < today;
+}
+
+// ==================== Map Activity ====================
+
+function mapActivity(a) {
+    return {
+        id: a.id,
+        name: a.name,
+        date: normalizeDate(a.date),
+        time: a.time ? a.time.substring(0, 5) : '',
+        end_time: a.end_time ? a.end_time.substring(0, 5) : null,
+        details: a.details,
+        owner: a.owner,
+        type_id: a.type_id || null,
+        type_name: a.type_name || null,
+        type_color: a.type_color || null,
+        type_priority: (a.type_priority !== null && a.type_priority !== undefined)
+            ? parseInt(a.type_priority, 10) : null,
+        created_by: a.created_by || null,
+        created_by_name: a.created_by_name || null,
+        updated_by: a.updated_by || null,
+        updated_by_name: a.updated_by_name || null,
+        created_at: a.created_at || null,
+        updated_at: a.updated_at || null
+    };
+}
+
+// ==================== Activity Types API ====================
+
+async function getActivityTypes() {
+    try {
+        const response = await fetch(`${API_URL}/activity-types`, { headers: authHeaders() });
+        if (!response.ok) return [];
+        const result = await response.json();
+        if (result.success) return result.data;
+        return [];
+    } catch (error) {
+        console.warn('Cannot fetch activity types');
+        return [];
+    }
+}
+
+// ==================== Users API ====================
+
+async function getActiveUsers() {
+    try {
+        const response = await fetch(`${API_URL}/users/active`, { headers: authHeaders() });
+        if (!response.ok) {
+            console.warn('Cannot fetch users, status:', response.status);
+            return [];
+        }
+        const result = await response.json();
+        if (result.success) return result.data;
+        return [];
+    } catch (error) {
+        console.warn('Cannot fetch active users:', error);
+        return [];
+    }
+}
+
+async function searchUsers(term) {
+    try {
+        const response = await fetch(`${API_URL}/users/active?search=${encodeURIComponent(term)}`, { headers: authHeaders() });
+        if (!response.ok) return [];
+        const result = await response.json();
+        if (result.success) return result.data;
+        return [];
+    } catch (error) {
+        return [];
     }
 }
 
@@ -50,58 +160,36 @@ function logout() {
 
 async function getActivities() {
     try {
-        const response = await fetch(`${API_URL}/activities`, {
-            headers: authHeaders()
-        });
-
-        if (response.status === 401 || response.status === 403) {
-            handleUnauthorized();
-            return [];
-        }
-
+        const response = await fetch(`${API_URL}/activities`, { headers: authHeaders() });
+        if (response.status === 401 || response.status === 403) { return []; }
         const result = await response.json();
-        if (result.success) {
-            return result.data.map(a => ({
-                id: a.id,
-                name: a.name,
-                date: a.date,
-                time: a.time.substring(0, 5),
-                details: a.details,
-                owner: a.owner
-            }));
-        }
-        return getActivitiesFromLocalStorage();
+        if (result.success) return result.data.map(mapActivity);
+        return [];
     } catch (error) {
-        console.warn('API unavailable, using LocalStorage fallback');
-        return getActivitiesFromLocalStorage();
+        console.error('Error fetching activities:', error);
+        return [];
     }
 }
 
 async function getActivitiesByDate(dateString) {
     try {
-        const response = await fetch(`${API_URL}/activities/date/${dateString}`, {
-            headers: authHeaders()
-        });
-        if (response.status === 401 || response.status === 403) {
-            handleUnauthorized();
-            return [];
-        }
+        const response = await fetch(`${API_URL}/activities/date/${dateString}`, { headers: authHeaders() });
+        if (response.status === 401 || response.status === 403) { return []; }
         const result = await response.json();
-        if (result.success) {
-            return result.data.map(a => ({
-                id: a.id,
-                name: a.name,
-                date: a.date,
-                time: a.time.substring(0, 5),
-                details: a.details,
-                owner: a.owner
-            }));
-        }
+        if (result.success) return result.data.map(mapActivity);
         return [];
     } catch (error) {
-        const all = getActivitiesFromLocalStorage();
-        return all.filter(a => a.date === dateString);
+        console.error('Error fetching activities by date:', error);
+        return [];
     }
+}
+
+async function getActivitiesByMonth(year, month) {
+    const activities = await getActivities();
+    return activities.filter(a => {
+        const { year: y, month: m } = parseDateParts(a.date);
+        return y === year && m === month;
+    });
 }
 
 async function createActivity(activityData) {
@@ -111,21 +199,11 @@ async function createActivity(activityData) {
             headers: authHeaders(),
             body: JSON.stringify(activityData)
         });
-        if (response.status === 401 || response.status === 403) {
-            handleUnauthorized();
-            return null;
-        }
-        const result = await response.json();
-        if (result.success) return result.data;
-        alert(result.message || 'เกิดข้อผิดพลาดในการเพิ่มกิจกรรม');
-        return null;
+        if (response.status === 401) { handleUnauthorized(); return null; }
+        return await response.json();
     } catch (error) {
-        console.warn('API unavailable, saving to LocalStorage');
-        const activities = getActivitiesFromLocalStorage();
-        const newActivity = { id: Date.now(), ...activityData };
-        activities.push(newActivity);
-        localStorage.setItem('activities', JSON.stringify(activities));
-        return newActivity;
+        console.error('Error creating activity:', error);
+        return null;
     }
 }
 
@@ -136,23 +214,10 @@ async function updateActivity(id, activityData) {
             headers: authHeaders(),
             body: JSON.stringify(activityData)
         });
-        if (response.status === 401 || response.status === 403) {
-            handleUnauthorized();
-            return null;
-        }
-        const result = await response.json();
-        if (result.success) return result.data;
-        alert(result.message || 'เกิดข้อผิดพลาดในการแก้ไขกิจกรรม');
-        return null;
+        if (response.status === 401) { handleUnauthorized(); return null; }
+        return await response.json();
     } catch (error) {
-        console.warn('API unavailable, updating LocalStorage');
-        const activities = getActivitiesFromLocalStorage();
-        const idx = activities.findIndex(a => a.id == id);
-        if (idx !== -1) {
-            activities[idx] = { id: parseInt(id), ...activityData };
-            localStorage.setItem('activities', JSON.stringify(activities));
-            return activities[idx];
-        }
+        console.error('Error updating activity:', error);
         return null;
     }
 }
@@ -163,94 +228,12 @@ async function removeActivity(id) {
             method: 'DELETE',
             headers: authHeaders()
         });
-        if (response.status === 401 || response.status === 403) {
-            handleUnauthorized();
-            return false;
-        }
-        const result = await response.json();
-        if (result.success) return true;
-        alert(result.message || 'เกิดข้อผิดพลาดในการลบกิจกรรม');
-        return false;
+        if (response.status === 401) { handleUnauthorized(); return null; }
+        return await response.json();
     } catch (error) {
-        console.warn('API unavailable, deleting from LocalStorage');
-        const activities = getActivitiesFromLocalStorage().filter(a => a.id != id);
-        localStorage.setItem('activities', JSON.stringify(activities));
-        return true;
+        console.error('Error removing activity:', error);
+        return null;
     }
-}
-
-// ==================== LocalStorage Fallback ====================
-
-function getActivitiesFromLocalStorage() {
-    const activities = localStorage.getItem('activities');
-    if (activities) {
-        return JSON.parse(activities);
-    }
-    return [
-        {
-            id: 1,
-            name: 'ประชุมทีมพัฒนา',
-            date: '2026-01-15',
-            time: '14:00',
-            details: 'ประชุมวางแผนโปรเจกต์ใหม่ ร่วมกับทีม IT',
-            owner: 'สมชาย ใจดี'
-        },
-        {
-            id: 2,
-            name: 'อบรมพนักงานใหม่',
-            date: '2026-01-20',
-            time: '09:00',
-            details: 'ปฐมนิเทศพนักงานใหม่ประจำเดือนมกราคม',
-            owner: 'สมหญิง รักงาน'
-        }
-    ];
-}
-
-// ==================== Helper Functions ====================
-
-function formatDate(dateString) {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('th-TH', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-    });
-}
-
-function formatTime(timeString) {
-    return timeString + ' น.';
-}
-
-function isPastActivity(dateString) {
-    const activityDate = new Date(dateString);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    activityDate.setHours(0, 0, 0, 0);
-    return activityDate < today;
-}
-
-async function getUpcomingActivities() {
-    const activities = await getActivities();
-    const today = new Date().toISOString().split('T')[0];
-    return activities
-        .filter(a => a.date >= today)
-        .sort((a, b) => new Date(a.date) - new Date(b.date));
-}
-
-async function getPastActivities() {
-    const activities = await getActivities();
-    const today = new Date().toISOString().split('T')[0];
-    return activities
-        .filter(a => a.date < today)
-        .sort((a, b) => new Date(b.date) - new Date(a.date));
-}
-
-async function getActivitiesByMonth(year, month) {
-    const activities = await getActivities();
-    return activities.filter(a => {
-        const activityDate = new Date(a.date);
-        return activityDate.getFullYear() === year && activityDate.getMonth() === month;
-    });
 }
 
 async function searchActivities(searchTerm) {
@@ -258,54 +241,33 @@ async function searchActivities(searchTerm) {
         const response = await fetch(`${API_URL}/activities/search/${encodeURIComponent(searchTerm)}`, {
             headers: authHeaders()
         });
+        if (response.status === 401 || response.status === 403) return [];
         const result = await response.json();
-        if (result.success) {
-            return result.data.map(a => ({
-                id: a.id,
-                name: a.name,
-                date: a.date,
-                time: a.time.substring(0, 5),
-                details: a.details,
-                owner: a.owner
-            }));
-        }
+        if (result.success) return result.data.map(mapActivity);
         return [];
     } catch (error) {
+        console.error('Error searching activities:', error);
         return [];
     }
 }
 
-function clearAllData() {
-    if (confirm('คุณต้องการลบข้อมูลทั้งหมดหรือไม่? การกระทำนี้จะลบข้อมูลใน LocalStorage เท่านั้น ข้อมูลใน Database จะยังอยู่')) {
-        localStorage.clear();
-        alert('ลบข้อมูล LocalStorage เรียบร้อย กรุณารีโหลดหน้าเว็บ');
-        location.reload();
-    }
+async function getUpcomingActivities() {
+    const activities = await getActivities();
+    const today = normalizeDate(new Date());
+    return activities.filter(a => normalizeDate(a.date) >= today);
+}
+
+async function getPastActivities() {
+    const activities = await getActivities();
+    const today = normalizeDate(new Date());
+    return activities.filter(a => normalizeDate(a.date) < today);
 }
 
 async function checkAPIConnection() {
     try {
         const response = await fetch(`${API_URL}/health`);
-        const result = await response.json();
-        if (result.success) {
-            console.log('✅ API Connected:', result.message);
-            return true;
-        }
-        return false;
-    } catch (error) {
-        console.error('❌ API Connection Failed:', error);
-        console.warn('⚠️ Using LocalStorage as fallback');
+        return response.ok;
+    } catch {
         return false;
     }
 }
-
-// ==================== Console Info ====================
-
-console.log('%c🗓️ ระบบจัดการปฏิทินกิจกรรม', 'font-size: 20px; color: #0ea5e9; font-weight: bold;');
-console.log('ฟังก์ชันที่มีให้ใช้:');
-console.log('- getCurrentUser() - ดูข้อมูลผู้ใช้ปัจจุบัน');
-console.log('- getActivities() - ดูกิจกรรมทั้งหมด (async)');
-console.log('- checkAPIConnection() - ตรวจสอบการเชื่อมต่อ API (async)');
-console.log('- logout() - ออกจากระบบ');
-
-checkAPIConnection();
